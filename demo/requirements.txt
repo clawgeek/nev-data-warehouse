@@ -1,0 +1,4 @@
+# Demo 环境依赖（仅本地演示用，生产环境不依赖这些包）
+duckdb>=1.0
+pandas>=2.0
+streamlit>=1.30

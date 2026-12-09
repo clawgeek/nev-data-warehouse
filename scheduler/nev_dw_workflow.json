@@ -1,0 +1,77 @@
+{
+  "workflow": {
+    "name": "nev_dw_daily",
+    "description": "新能源汽车数仓日跑批：维度同步 -> ODS装载 -> DWD -> DWS -> ADS -> 指标导出",
+    "schedule": {
+      "cron": "0 30 1 * * ?",
+      "timezone": "Asia/Shanghai",
+      "startTime": "2026-12-10 00:00:00",
+      "endTime": "2027-12-31 23:59:59"
+    },
+    "globalParams": [
+      { "prop": "dt", "direct": "IN", "type": "VARCHAR", "value": "$[yyyy-MM-dd-1]" },
+      { "prop": "hive_db", "direct": "IN", "type": "VARCHAR", "value": "nev_dw" }
+    ],
+    "tasks": [
+      {
+        "name": "dim_sync",
+        "type": "SHELL",
+        "command": "bash /opt/nev/sync/datax/json/run_dim.sh",
+        "description": "DataX 同步 6 张维度表到 HDFS",
+        "retryTimes": 2,
+        "dependsOn": []
+      },
+      {
+        "name": "ods_load",
+        "type": "SHELL",
+        "command": "bash /opt/nev/sql/hive/ods/02_ods_load.sh ${dt}",
+        "description": "挂载 ODS 分区并校验行数",
+        "retryTimes": 1,
+        "dependsOn": ["dim_sync"]
+      },
+      {
+        "name": "dwd_etl",
+        "type": "SHELL",
+        "command": "hive --hivevar dt=${dt} -f /opt/nev/sql/hive/dwd/02_dwd_etl.sql",
+        "description": "DWD 清洗与明细建模",
+        "retryTimes": 1,
+        "dependsOn": ["ods_load"]
+      },
+      {
+        "name": "dws_etl",
+        "type": "SHELL",
+        "command": "hive --hivevar dt=${dt} -f /opt/nev/sql/hive/dws/02_dws_etl.sql",
+        "description": "DWS 主题汇总",
+        "retryTimes": 1,
+        "dependsOn": ["dwd_etl"]
+      },
+      {
+        "name": "ads_etl",
+        "type": "SHELL",
+        "command": "hive --hivevar dt=${dt} -f /opt/nev/sql/hive/ads/02_ads_etl.sql",
+        "description": "ADS 指标计算",
+        "retryTimes": 1,
+        "dependsOn": ["dws_etl"]
+      },
+      {
+        "name": "ads_export",
+        "type": "SHELL",
+        "command": "bash /opt/nev/sync/datax/json/run_ads.sh",
+        "description": "DataX 导出指标到 MySQL 报表库",
+        "retryTimes": 2,
+        "dependsOn": ["ads_etl"]
+      },
+      {
+        "name": "quality_check",
+        "type": "SHELL",
+        "command": "bash /opt/nev/scheduler/quality_check.sh ${dt}",
+        "description": "空值率 / 主键唯一 / 指标行数阈值校验，失败告警",
+        "retryTimes": 0,
+        "dependsOn": ["ads_export"]
+      }
+    ],
+    "alertGroups": [
+      { "name": "on_failure", "level": "HIGH", "trigger": "FAILURE", "channels": ["feishu"] }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 生成的数据 / 输出（体积大，不入库）
+datagen/output/
+demo/output/
+demo/.duckdb/
+*.duckdb
+*.log
+
+# IDE
+.idea/
+.vscode/
+.DS_Store
+
+# 环境变量与密钥
+.env
+*.pem

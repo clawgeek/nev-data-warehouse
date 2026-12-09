@@ -1,0 +1,40 @@
+{
+  "job": {
+    "setting": {
+      "speed": { "channel": 2 },
+      "errorLimit": { "record": 0, "percentage": 0.02 }
+    },
+    "content": [
+      {
+        "reader": {
+          "name": "hdfsreader",
+          "parameter": {
+            "path": "/warehouse/nev/ads/ads_month_mileage/dt=${dt}",
+            "defaultFS": "hdfs://hadoop102:8020",
+            "fileType": "orc",
+            "column": ["*"],
+            "fieldDelimiter": "\t"
+          }
+        },
+        "writer": {
+          "name": "mysqlwriter",
+          "parameter": {
+            "username": "nev_rw",
+            "password": "Nev@2026",
+            "writeMode": "replace",
+            "column": [
+              "month", "brand", "energy_type", "car_cnt", "trip_cnt",
+              "total_km", "avg_trip_km", "total_kwh"
+            ],
+            "connection": [
+              {
+                "table": ["ads_month_mileage"],
+                "jdbcUrl": "jdbc:mysql://hadoop102:3306/nev_report?useSSL=false"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}

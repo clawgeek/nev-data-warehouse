@@ -1,0 +1,40 @@
+name: demo-pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install deps
+        run: pip install -r demo/requirements.txt
+
+      - name: Generate mock data
+        run: |
+          python datagen/generate_dim.py
+          python datagen/generate_log.py --days 7 --cars 40
+
+      - name: Build warehouse layers
+        run: python demo/build_demo.py
+
+      - name: Assert ADS outputs
+        run: |
+          test -f demo/output/ads/ads_month_mileage.csv
+          test -f demo/output/ads/ads_trip_energy.csv
+          python - <<'PY'
+          import json
+          s = json.load(open("demo/output/summary.json"))
+          assert s["trip_cnt"] > 0, s
+          assert s["total_km"] > 0, s
+          assert 5 < s["avg_kwh_per_100km"] < 30, s
+          print("OK", s)
+          PY

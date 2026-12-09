@@ -1,0 +1,51 @@
+{
+  "job": {
+    "setting": {
+      "speed": { "channel": 3 },
+      "errorLimit": { "record": 0, "percentage": 0.02 }
+    },
+    "content": [
+      {
+        "reader": {
+          "name": "mysqlreader",
+          "parameter": {
+            "username": "nev_rw",
+            "password": "Nev@2026",
+            "column": [
+              "model_id", "model_name", "brand", "vehicle_type", "energy_type",
+              "battery_kwh", "motor_kw", "range_km", "launch_date"
+            ],
+            "connection": [
+              {
+                "table": ["car_model_info"],
+                "jdbcUrl": ["jdbc:mysql://hadoop102:3306/nev_business?useSSL=false"]
+              }
+            ]
+          }
+        },
+        "writer": {
+          "name": "hdfswriter",
+          "parameter": {
+            "defaultFS": "hdfs://hadoop102:8020",
+            "fileType": "text",
+            "path": "/warehouse/nev/dim/dim_car_model_info",
+            "fileName": "dim_car_model_info",
+            "fieldDelimiter": ",",
+            "writeMode": "append",
+            "column": [
+              { "name": "model_id", "type": "string" },
+              { "name": "model_name", "type": "string" },
+              { "name": "brand", "type": "string" },
+              { "name": "vehicle_type", "type": "string" },
+              { "name": "energy_type", "type": "string" },
+              { "name": "battery_kwh", "type": "string" },
+              { "name": "motor_kw", "type": "string" },
+              { "name": "range_km", "type": "string" },
+              { "name": "launch_date", "type": "string" }
+            ]
+          }
+        }
+      }
+    ]
+  }
+}
