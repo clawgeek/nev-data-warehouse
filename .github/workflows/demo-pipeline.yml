@@ -30,11 +30,4 @@ jobs:
         run: |
           test -f demo/output/ads/ads_month_mileage.csv
           test -f demo/output/ads/ads_trip_energy.csv
-          python - <<'PY'
-          import json
-          s = json.load(open("demo/output/summary.json"))
-          assert s["trip_cnt"] > 0, s
-          assert s["total_km"] > 0, s
-          assert 5 < s["avg_kwh_per_100km"] < 30, s
-          print("OK", s)
-          PY
+          python demo/check_summary.py
